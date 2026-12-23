@@ -13,6 +13,9 @@
       const mc = document.modelContext || navigator.modelContext;
       let controller = null;
       window.calls = [];
+      // What Haven's agentConnections.ts would hear.
+      window.agentEvents = [];
+      window.addEventListener("haven-agent-connection", (event) => window.agentEvents.push(event.detail));
 
       function register(app) {
         controller?.abort();

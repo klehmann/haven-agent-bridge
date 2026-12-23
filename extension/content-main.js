@@ -141,6 +141,36 @@
     }
   }
 
+  // --- connected MCP clients, for Haven (its agentConnections.ts) ---
+  // One event per client that connects or goes, so Haven lists an agent
+  // before its first call. Haven asks again once it listens.
+  let announcedClients = new Map();
+  const announceClient = (client, connected) =>
+    window.dispatchEvent(
+      new CustomEvent("haven-agent-connection", {
+        detail: {
+          sessionId: client.sessionId,
+          program: { id: `mcp-client:${client.name.toLowerCase()}`, name: client.name },
+          via: "webmcp",
+          connected,
+        },
+      }),
+    );
+  const announceClients = (clients) => {
+    const next = new Map();
+    for (const client of clients) {
+      if (client && typeof client.sessionId === "string" && typeof client.name === "string" && client.name) {
+        next.set(client.sessionId, { sessionId: client.sessionId, name: client.name });
+      }
+    }
+    for (const [id, client] of announcedClients) if (!next.has(id)) announceClient(client, false);
+    for (const [id, client] of next) if (!announcedClients.has(id)) announceClient(client, true);
+    announcedClients = next;
+  };
+  window.addEventListener("haven-agent-connection-sync", () => {
+    for (const client of announcedClients.values()) announceClient(client, true);
+  });
+
   // --- requests from the extension ---
   // The agent is outside the page; nothing to hand over, run the callback.
   const requestUserInteraction = (callback) => Promise.resolve().then(callback);
@@ -163,6 +193,10 @@
 
     if (data.type === "re-announce") {
       announceNow();
+      return;
+    }
+    if (data.type === "agent-clients") {
+      announceClients(Array.isArray(data.clients) ? data.clients : []);
       return;
     }
     if (data.type === "execute-tool") {

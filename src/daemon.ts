@@ -542,6 +542,10 @@ export class BridgeDaemon {
       resolvedTabId: this.targetOf(null)?.tabId ?? null,
       recording: this.settings.recording,
       sessions: this.sessions.size,
+      clients: [...this.sessions.values()].flatMap((session) => {
+        const name = session.server.getClientVersion()?.name?.trim();
+        return name ? [{ sessionId: session.id, name }] : [];
+      }),
       uiUrl: this.uiUrl(),
     };
   }

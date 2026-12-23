@@ -195,6 +195,8 @@ function onPageMessage(message, sender) {
     });
     if (previous && !sameDocument) failPending(tab.id, "The page reloaded before it answered; the call may or may not have run.");
     targetsChanged();
+    // A page that just offered tools learns who is connected (Haven lists them).
+    if (!sameDocument) sendClients(tab.id);
   } else if (message.type === "tool-result") {
     pending.delete(message.callId);
     send(
@@ -209,6 +211,28 @@ function onPageMessage(message, sender) {
       failPending(tab.id, "The page was closed or reloaded before it answered; the call may or may not have run.");
       targetsChanged();
     }
+  }
+}
+
+/**
+ * Tells pages with tools which MCP clients are connected, so Haven can list
+ * an agent before its first call. Sent when the list changes, and to a page
+ * that just (re)announced its tools.
+ */
+let lastClients = "[]";
+function sendClients(onlyTabId) {
+  const clients = (daemonState && Array.isArray(daemonState.clients) ? daemonState.clients : []).map((client) => ({
+    sessionId: String(client.sessionId),
+    name: String(client.name),
+  }));
+  const json = JSON.stringify(clients);
+  if (onlyTabId === undefined && json === lastClients) return;
+  if (onlyTabId === undefined) lastClients = json;
+  for (const t of targets.values()) {
+    if (onlyTabId !== undefined && t.tabId !== onlyTabId) continue;
+    chrome.tabs
+      .sendMessage(t.tabId, { type: "agent-clients", clients }, t.documentId ? { documentId: t.documentId } : { frameId: 0 })
+      .catch(() => {});
   }
 }
 
@@ -325,6 +349,7 @@ function open(port, token) {
     else if (msg.type === "ping") send({ type: "pong" });
     else if (msg.type === "state") {
       daemonState = msg;
+      sendClients();
       updateBadge();
       notifyPopups();
     }
