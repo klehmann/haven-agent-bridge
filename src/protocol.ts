@@ -83,6 +83,12 @@ export type CallMessage = {
   documentId?: string;
   name: string;
   args: Record<string, unknown>;
+  /**
+   * Who calls, for the page (Haven): the MCP session and the program behind
+   * it (`clientInfo.name` from `initialize`). Haven groups a session's calls
+   * into runs and gives each program one draft of its own for its changes.
+   */
+  caller?: { sessionId?: string; program?: { id: string; name: string } };
 };
 /** What the popup shows: the default selection, the tab it resolves to, recording. */
 export type StateMessage = {

@@ -183,6 +183,15 @@ test("one tab per client, list_changed on tab switch and app focus, origin-bound
   await client.close();
 });
 
+test("the page learns the session and the program behind a call", async () => {
+  await openPage(`${ORIGIN_A}/`);
+  await waitFor(async () => (await state()).targets.find((t) => t.origin === ORIGIN_A)?.tools.length, "tab A tools");
+  const { client } = await httpClient("Goose");
+  const result = await client.callTool({ name: "demo_caller", arguments: {} });
+  expect(result.structuredContent).toEqual({ program: { id: "mcp-client:goose", name: "Goose" }, hasSession: true });
+  await client.close();
+});
+
 test("calls stay in the tab, document and tool version the client listed", async () => {
   const pageA = await openPage(`${ORIGIN_A}/`);
   await waitFor(async () => (await state()).targets.find((t) => t.origin === ORIGIN_A && t.tools.length), "tab A tools");

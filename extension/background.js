@@ -256,7 +256,7 @@ async function runCall(msg) {
   try {
     await chrome.tabs.sendMessage(
       t.tabId,
-      { type: "execute-tool", callId: msg.callId, name: msg.name, args: msg.args || {} },
+      { type: "execute-tool", callId: msg.callId, name: msg.name, args: msg.args || {}, ...(msg.caller ? { caller: msg.caller } : {}) },
       t.documentId ? { documentId: t.documentId } : { frameId: 0 },
     );
   } catch (error) {

@@ -29,6 +29,16 @@
             },
           },
           {
+            name: "demo_caller",
+            description: "Says who called, as the page sees it in the client object.",
+            inputSchema: { type: "object", properties: {} },
+            annotations: { readOnlyHint: true },
+            execute: async (_input, client) => ({
+              program: client?.havenProgram ?? null,
+              hasSession: typeof client?.havenSessionId === "string",
+            }),
+          },
+          {
             name: "demo_slow",
             description: "Counts a write after a delay (for connection-loss tests).",
             inputSchema: { type: "object", properties: { ms: { type: "number" } } },

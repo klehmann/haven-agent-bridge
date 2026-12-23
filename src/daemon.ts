@@ -38,6 +38,7 @@ import {
   PORT_FIRST,
   PORT_LAST,
   PROTOCOL_VERSION,
+  type CallMessage,
   type DaemonMessage,
   type ExtensionMessage,
   type Selection,
@@ -464,6 +465,7 @@ export class BridgeDaemon {
     target: Target,
     name: string,
     args: Record<string, unknown>,
+    caller?: CallMessage["caller"],
   ): Promise<CallOutcome> {
     if (!this.extension) {
       await waitFor(() => this.extension !== null, EXTENSION_WAIT_MS);
@@ -494,8 +496,20 @@ export class BridgeDaemon {
         ...(target.documentId ? { documentId: target.documentId } : {}),
         name,
         args,
+        ...(caller ? { caller } : {}),
       });
     });
+  }
+
+  /** The caller as the page sees it: the session, and the program by its MCP client name. */
+  private callerOf(session: Session | null): CallMessage["caller"] | undefined {
+    if (!session) return undefined;
+    const info = session.server.getClientVersion();
+    const name = info?.name?.trim();
+    return {
+      sessionId: session.id,
+      ...(name ? { program: { id: `mcp-client:${name.toLowerCase()}`, name } } : {}),
+    };
   }
 
   // --- selection and settings ---
@@ -814,7 +828,7 @@ export class BridgeDaemon {
       tool: name,
       args,
     });
-    const outcome = await this.callTab(target, name, args);
+    const outcome = await this.callTab(target, name, args, this.callerOf(session));
     const result = outcome.ok ? toCallResult(outcome.result) : toErrorResult(outcome.error);
     const bytes = Buffer.byteLength(safeJson(result));
     if (outcome.ok && !("isError" in result && result.isError)) {
