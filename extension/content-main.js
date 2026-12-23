@@ -142,9 +142,18 @@
   }
 
   // --- requests from the extension ---
-  const client = {
-    // The agent is outside the page; nothing to hand over, run the callback.
-    requestUserInteraction: (callback) => Promise.resolve().then(callback),
+  // The agent is outside the page; nothing to hand over, run the callback.
+  const requestUserInteraction = (callback) => Promise.resolve().then(callback);
+  // Who calls, as Haven reads it from the client object: the MCP session
+  // (havenSessionId) and the program behind it (havenProgram).
+  const clientFor = (caller) => {
+    const client = { requestUserInteraction };
+    if (caller && typeof caller.sessionId === "string") client.havenSessionId = caller.sessionId;
+    const program = caller && caller.program;
+    if (program && typeof program.id === "string" && program.id) {
+      client.havenProgram = { id: program.id, name: typeof program.name === "string" ? program.name : "" };
+    }
+    return client;
   };
 
   window.addEventListener("message", async (event) => {
@@ -163,7 +172,7 @@
         return;
       }
       try {
-        const value = await entry.execute(data.args || {}, client);
+        const value = await entry.execute(data.args || {}, clientFor(data.caller));
         let result = plain(value);
         if (result === undefined) result = value === undefined ? null : String(value);
         post("tool-result", { callId: data.callId, ok: true, result });
