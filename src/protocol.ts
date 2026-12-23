@@ -97,6 +97,8 @@ export type StateMessage = {
   resolvedTabId: number | null;
   recording: boolean;
   sessions: number;
+  /** Connected MCP clients that completed `initialize`, by their `clientInfo.name`. */
+  clients: Array<{ sessionId: string; name: string }>;
   uiUrl: string;
 };
 export type PingMessage = { type: "ping" };

@@ -27,7 +27,7 @@
 
   chrome.runtime.onMessage.addListener((message) => {
     const current = nonce();
-    if (!current || !message || (message.type !== "execute-tool" && message.type !== "re-announce")) return;
+    if (!current || !message || (message.type !== "execute-tool" && message.type !== "re-announce" && message.type !== "agent-clients")) return;
     window.postMessage({ ...message, source: "hab-isolated", nonce: current }, window.location.origin);
   });
 

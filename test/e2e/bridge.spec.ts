@@ -192,6 +192,29 @@ test("the page learns the session and the program behind a call", async () => {
   await client.close();
 });
 
+test("the page hears when an MCP client connects and goes, before any call", async () => {
+  const page = await openPage(`${ORIGIN_A}/`);
+  await waitFor(async () => (await state()).targets.find((t) => t.origin === ORIGIN_A)?.tools.length, "tab A tools");
+  const { client } = await httpClient("Claude");
+  await waitFor(
+    async () => (await page.evaluate(() => (window as any).agentEvents)).some((e: any) => e.connected && e.program.name === "Claude"),
+    "connected event",
+  );
+  const connected = (await page.evaluate(() => (window as any).agentEvents)).find((e: any) => e.program.name === "Claude");
+  expect(connected).toMatchObject({ program: { id: "mcp-client:claude", name: "Claude" }, via: "webmcp", connected: true });
+  // Haven asks again once it listens: the page hears the client once more.
+  const before = (await page.evaluate(() => (window as any).agentEvents)).length;
+  await page.evaluate(() => window.dispatchEvent(new Event("haven-agent-connection-sync")));
+  expect((await page.evaluate(() => (window as any).agentEvents)).length).toBeGreaterThan(before);
+  // Ends the MCP session (HTTP DELETE), as a client that quits does.
+  await (client.transport as { terminateSession?: () => Promise<void> } | undefined)?.terminateSession?.();
+  await client.close();
+  await waitFor(
+    async () => (await page.evaluate(() => (window as any).agentEvents)).some((e: any) => !e.connected && e.program.name === "Claude"),
+    "disconnected event",
+  );
+});
+
 test("calls stay in the tab, document and tool version the client listed", async () => {
   const pageA = await openPage(`${ORIGIN_A}/`);
   await waitFor(async () => (await state()).targets.find((t) => t.origin === ORIGIN_A && t.tools.length), "tab A tools");
